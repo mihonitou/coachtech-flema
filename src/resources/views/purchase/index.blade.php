@@ -6,16 +6,17 @@ use Illuminate\Support\Str;
 
 @section('css')
 <link rel="stylesheet" href="{{ asset('css/purchase_index.css') }}">
+<link rel="stylesheet" href="{{ asset('css/common.css') }}">
 @endsection
 
 @section('content')
 
-@if (session('success'))
-<div class="alert__message">{{ session('success') }}</div>
-@endif
-
 @if (session('error'))
 <div class="alert__danger">{{ session('error') }}</div>
+@endif
+
+@if (session('success'))
+<div class="alert__message">{{ session('success') }}</div>
 @endif
 
 @if ($errors->any())
@@ -35,9 +36,11 @@ use Illuminate\Support\Str;
     <div class="left-column">
         {{-- 商品情報 --}}
         <div class="item-info">
-            <img src="{{ Str::startsWith($item->image_path, ['http://', 'https://']) ? $item->image_path : asset('storage/' . $item->image_path) }}"
-                alt="{{ $item->name }}"
-                width="100%">
+            <div class="image-wrapper {{ $item->sold ? '' : 'not-sold' }}">
+                <img src="{{ Str::startsWith($item->image_path, ['http://', 'https://']) ? $item->image_path : asset('storage/' . $item->image_path) }}"
+                    alt="{{ $item->name }}"
+                    style="width: 100%;">
+            </div>
             <h2>{{ $item->name }}</h2>
             <p>価格：¥{{ number_format($item->price) }}</p>
         </div>
@@ -70,7 +73,7 @@ use Illuminate\Support\Str;
             {{-- 配送先フォーム --}}
             <div class="shipping-address">
                 <div class="shipping-header">
-                    <p>確認用: 商品ID = {{ $item->id }}</p>
+
                     <h3>配送先</h3>
                     <a href="{{ route('purchase.address.edit', ['item' => $item->id]) }}" class="change-address-link">変更する</a>
                 </div>
@@ -137,6 +140,8 @@ use Illuminate\Support\Str;
                 @endif
             </div>
 
+            <div class="section-divider"></div> {{-- ✅ ここに追加 --}}
+
         </form> {{-- ← formはここで閉じる --}}
     </div>
 
@@ -196,12 +201,12 @@ use Illuminate\Support\Str;
             option.addEventListener('click', function() {
                 // すべてリセット
                 options.forEach(opt => {
-                    opt.classList.remove('active');
+                    opt.classList.remove('selected-option');
                     opt.textContent = opt.textContent.replace('✔ ', '');
                 });
 
                 // チェックとスタイル追加
-                option.classList.add('active');
+                option.classList.add('selected-option');
                 option.textContent = option.dataset.value; // ✔ を付けないで戻す
                 selected.textContent = '✔ ' + option.dataset.value; // ✔ は選択中表示だけに
 

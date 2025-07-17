@@ -61,47 +61,72 @@
     font-size: 16px;
 }
 
+/* ベーススタイル */
 .custom-select {
-    border: 1px solid #ccc;
-    padding: 10px;
     position: relative;
-    cursor: pointer;
-    background: #fff;
+    width: 200px;
+    font-size: 16px;
+}
+
+/* ★ 表示欄は常に白背景・黒文字 */
+.custom-select .selected {
+    background-color: #fff;
+    color: #000;
+    padding: 10px;
+    border: 1px solid #ccc; /* ✅ これでグレーの枠がつきます */
     border-radius: 4px;
-}
-
-.selected {
+    position: relative; /* ▼を絶対配置するために必要 */
     font-size: 14px;
+    cursor: pointer;
 }
 
+/* ▼アイコン（下向き三角）を表示 */
+.custom-select .selected::after {
+    content: '▼'; /* もしくは '▾', '⌄' なども可 */
+    font-size: 12px;
+    color: #666;
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none; /* クリック無効化で選択操作に影響しないように */
+}
+
+/* プルダウンの選択肢 */
 .select-options {
+    display: none;
     list-style: none;
-    padding: 0;
     margin: 0;
-    border: 1px solid #ccc;
-    border-top: none;
+    padding: 0;
     position: absolute;
     width: 100%;
-    background: #fff;
     z-index: 10;
-    display: none;
+    background-color: #fff; /* 背景白（選択肢全体） */
+    border: 1px solid #ccc;
+    border-top: none;
 }
 
+/* 各選択肢の初期状態（未選択） */
 .select-options li {
+    background-color: #a1a0a0; /* グレー */
+    color: #fff;
     padding: 10px;
     cursor: pointer;
+    border-bottom: 1px solid #888;
 }
 
-.select-options li.active {
-    background-color: #f0f0f0;
-    font-weight: bold;
+/* 選択された項目に水色を付ける */
+.select-options li.selected-option {
+    background-color: #00aaff; /* 選択＝水色 */
+    color: #fff;
 }
 
 .shipping-address {
-    background-color: #f9f9f9;
+    background-color: #fff;
     padding: 20px;
-    border-radius: 6px;
-    border: 1px solid #ddd;
+    border: none;
+    border-radius: 0;
+
 }
 
 .shipping-header {
@@ -143,41 +168,42 @@
 }
 
 .purchase-summary {
-    width: 35%;
-    border: 1px solid #ddd;
-    padding: 20px;
-    border-radius: 6px;
-    background: #fcfcfc;
-    height: fit-content;
-    box-sizing: border-box;
+    width: 100%;
+    max-width: 300px;
+    margin-left: auto;
+    background-color: transparent; /* 背景は親に任せる */
 }
 
 .summary-table {
     width: 100%;
     border-collapse: collapse;
+    background-color: #fff;
+    border: 1px solid #ccc;
     margin-bottom: 20px;
 }
 
 .summary-table th,
 .summary-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #ccc;
+    font-size: 16px;
     text-align: left;
-    padding: 8px 4px;
-    font-size: 14px;
+    color: #333;
 }
 
 .summary-table th {
-    color: #666;
-    width: 50%;
+    width: 40%;
+    font-weight: bold;
 }
 
 .purchase-button {
     width: 100%;
     padding: 12px;
     background-color: #f54c40;
-    color: white;
+    color: #fff;
     font-size: 16px;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     cursor: pointer;
     transition: background-color 0.3s;
 }
@@ -209,3 +235,34 @@
 }
 
 
+/* ===== Soldラベル（メルカリ風） ===== */
+
+.image-wrapper {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+}
+
+/* SOLDラベル（左上の斜めリボン） */
+.image-wrapper::before {
+    content: "Sold";
+    position: absolute;
+    top: 32px;
+    left: -60px;
+    width: 220px;
+    padding: 12px 0;
+    background-color: #f54c40;
+    color: white;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    transform: rotate(-45deg);
+    z-index: 10;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+}
+
+/* sold = false のときは非表示 */
+.image-wrapper.not-sold::before {
+    content: none;
+}

@@ -20,6 +20,7 @@
 
             @if (!in_array(request()->path(), ['login', 'register', 'email/verify']))
             <form method="GET" action="{{ route('home') }}" class="header__search-form">
+                @yield('tab-hidden-input') {{-- ここに各画面で必要な tab を差し込む --}}
                 <input type="text" name="query" placeholder="なにをお探しですか？" value="{{ request('query') }}">
             </form>
 

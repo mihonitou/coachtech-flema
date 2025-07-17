@@ -21,6 +21,9 @@ class PurchaseController extends Controller
     {
         $user = Auth::user();
 
+        // ✅ 最新のsold状態を取得
+        $item = Item::find($item->id);
+
         // 購入レコードから住所取得（未購入なら null）
         $purchase = Purchase::where('user_id', $user->id)
             ->where('item_id', $item->id)
@@ -37,13 +40,13 @@ class PurchaseController extends Controller
     // 購入処理
     public function store(PurchaseRequest $request, Item $item)
     {
-        if ($item->is_sold) {
-            return redirect()->route('items.index')->with('error', 'この商品はすでに購入されています。');
+        if ($item->sold) {
+            return redirect()->route('home')->with('error', 'この商品はすでに購入されています。');
         }
 
         $user = Auth::user();
 
-        $item->is_sold = true;
+        $item->sold = true;
         $item->save();
 
         Purchase::create([
@@ -62,14 +65,14 @@ class PurchaseController extends Controller
             ]
         );
 
-        return redirect()->route('items.index')->with('success', '商品を購入しました。');
+        return redirect()->route('home')->with('success', '商品を購入しました。');
     }
 
     public function checkout(PurchaseRequest $request, Item $item)
     {
 
-        if ($item->is_sold) {
-            return redirect()->route('items.index')->with('error', 'この商品はすでに購入されています。');
+        if ($item->sold) {
+            return redirect()->route('home')->with('error', 'この商品はすでに購入されています。');
         }
 
         $user = Auth::user();
@@ -117,14 +120,14 @@ class PurchaseController extends Controller
 
     public function success(Item $item)
     {
-        if ($item->is_sold) {
-            return redirect()->route('items.index')->with('error', 'この商品はすでに購入されています。');
+        if ($item->sold) {
+            return redirect()->route('purchase.show', ['item' => $item->id] )->with('error', 'この商品はすでに購入されています。');
         }
 
         $user = Auth::user();
 
         // 商品状態を更新
-        $item->update(['is_sold' => true]);
+        $item->update(['sold' => true]);
 
         // 購入記録を作成
         Purchase::create([
@@ -144,12 +147,12 @@ class PurchaseController extends Controller
             ]
         );
 
-        return redirect()->route('items.index')->with('success', '決済が完了しました。');
+        return redirect()->route('purchase.show', ['item' => $item->id])->with('success', '購入が完了しました。');
     }
 
     public function cancel(Item $item)
     {
-        return redirect()->route('purchase.show', ['item' => $item->id])->with('error', '決済がキャンセルされました。');
+        return redirect()->route('purchase.show', ['item' => $item->id])->with('error', '購入がキャンセルされました。');
     }
 
     public function editAddress(Item $item)

@@ -59,6 +59,12 @@ class Item extends Model
         return $this->belongsToMany(Category::class, 'category_item');
     }
 
+    // いいねしたユーザーとのリレーション（今回追加）
+    public function likedBy()
+    {
+        return $this->belongsToMany(User::class, 'likes')->withTimestamps();
+    }
+
     public function isSold()
     {
         return $this->sold === 1; // soldカラムが1なら「購入済み」

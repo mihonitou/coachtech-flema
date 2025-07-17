@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Item;
-
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+
+use App\Models\Item;
 use App\Http\Requests\CommentRequest;
 use App\Http\Requests\ExhibitionRequest;
 
-use Illuminate\Support\Facades\Log;
 
 class ItemController extends Controller
 {
@@ -25,27 +25,46 @@ class ItemController extends Controller
         }
 
         $tab = $request->query('tab');
-        $query = $request->query('query');
+        Log::info('tabの値: ' . $tab);  // ← tabの中身をログ出力
 
+        $query = $request->query('query');
+        Log::info('現在のtabの値: ' . var_export($tab, true));
         if ($tab === 'mylist') {
+            Log::info('=== indexメソッドに入りました ===');
+
+
             if (Auth::check()) {
-                // ログインユーザーの「いいね」かつ自分の出品以外
-                $items = auth()->user()->favorites()
-                    ->where('items.user_id', '<>', auth()->id())
+
+                $items = Item::whereHas('likedBy', function ($q) {
+                    $q->where('user_id', auth()->id()); // 自分がいいねした商品
+                })
+                    ->where('user_id', '<>', auth()->id()) // 自分が出品した商品を除外
                     ->when($query, function ($q) use ($query) {
-                        $q->where('items.name', 'like', "%{$query}%");
+                    Log::info('検索キーワード: ' . $query); // ← ログ出力追加！
+                    $q->where('name', 'like', '%' . $query . '%'); // 部分一致検索
                     })
-                    ->latest('items.created_at')
+                    ->latest()
                     ->get();
+
+                Log::info('マイリストに表示される商品数: ' . $items->count());
+
             } else {
-                // 未ログインユーザー：セッションに保存されたIDから
+
                 $likedIds = session()->get('guest_likes', []);
+
+                Log::info('ゲストのいいねID一覧: ' . implode(',', $likedIds));
+
                 $items = Item::whereIn('id', $likedIds)
                     ->when($query, function ($q) use ($query) {
-                        $q->where('name', 'like', "%{$query}%");
+                    Log::info('検索キーワード: ' . $query);
+                    $q->where('name', 'like', "%{$query}%");
                     })
-                    ->latest()->get();
+                    ->latest()
+                    ->get();
             }
+
+                Log::info('ゲストのマイリスト商品数: ' . $items->count());
+
 
             return view('items.mylist', compact('items'));
         }
@@ -71,11 +90,15 @@ class ItemController extends Controller
         // リレーションをロード（Eager Loading）
         $item->load(['categories', 'comments.user', 'likes']);
 
-        // 合計いいね数・コメント数
-        $likeCount    = $item->likes->count();
+        // コメント数は共通
         $commentCount = $item->comments->count();
 
-        // 今のユーザーがいいね済みか
+
+
+        $likeCount = $item->likes()->count(); // DBから取得
+
+
+        // ★ いいね済みかどうか（ログイン or ゲスト）
         $userLiked = auth()->check()
             ? $item->likes->contains('user_id', auth()->id())
             : in_array($item->id, session('guest_likes', []));
@@ -92,36 +115,54 @@ class ItemController extends Controller
     {
         Log::info('toggleLike start. item_id: ' . $item->id . ', user_id: ' . Auth::id());
 
+        if (Auth::check()) {
+            $user = Auth::user();
 
-        // 未ログインなら401 Unauthorizedを返す（保険）
-        if (!Auth::check()) {
+            // 既にいいね済みか確認
+            $existing = $item->likes()->where('user_id', $user->id);
+
+            if ($existing->exists()) {
+                // いいねを解除
+                $existing->delete();
+                $status = 'removed';
+            } else {
+                // いいねを追加
+                $item->likes()->create([
+                    'user_id' => $user->id,
+                ]);
+                $status = 'added';
+            }
+
             return response()->json([
-                'message' => 'ログインが必要です。',
-            ], 401);
-        }
-
-        $user = Auth::user();
-
-        // 既にいいね済みか確認
-        $existing = $item->likes()->where('user_id', $user->id);
-
-        if ($existing->exists()) {
-            // いいねを解除
-            $existing->delete();
-            $status = 'removed';
-        } else {
-            // いいねを追加
-            $item->likes()->create([
-                'user_id' => $user->id,
+                'status' => $status,
+                'likeCount' => $item->likes()->count(),
             ]);
-            $status = 'added';
         }
 
+        // 🔽 ゲストユーザー処理（セッションで管理）
+        $guestLikes = session()->get('guest_likes', []);
+
+        // 商品IDを整数化しておく（型のズレ防止）
+        $itemId = (int) $item->id;
+
+        if (!in_array($itemId, $guestLikes)) {
+            $guestLikes[] = $itemId;
+            session()->put('guest_likes', $guestLikes);
+            $status = 'added';
+        } else {
+            // 削除するときも整数で比較
+            $guestLikes = array_filter($guestLikes, fn($id) => (int)$id !== $itemId);
+            session()->put('guest_likes', array_values($guestLikes));
+            $status = 'removed';
+        }
+
+        // ゲストでも仮の likeCount を返す（セッション内で管理されたIDの数）
         return response()->json([
             'status' => $status,
-            'likeCount' => $item->likes()->count(),
+            'likeCount' => count($guestLikes),
         ]);
     }
+
 
 
     public function addComment(CommentRequest $request, Item $item)
@@ -154,7 +195,8 @@ class ItemController extends Controller
             'brand_name' => $request->input('brand'), // ✅ brand_nameに合わせる
             'description' => $validated['description'],
             'price' => $validated['price'],
-            'status' => $validated['condition'], // ✅ カラム名は status
+            'status' => $validated['status'],
+            'sold' => false, // ✅ これを追加
         ]);
 
         // カテゴリの関連付け

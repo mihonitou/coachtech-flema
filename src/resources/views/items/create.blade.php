@@ -65,16 +65,15 @@
         {{-- 商品の状態 --}}
         <div class="form-block">
             <label for="status">商品の状態</label>
-            <div class="custom-select-wrapper">
-                <div class="custom-select-trigger">
-                    {{ old('status', '選択してください') }}
-                </div>
-                <div class="custom-options">
+            <div class="custom-select" id="statusSelect">
+                <div class="selected">選択してください</div>
+
+                <ul class="select-options">
                     @foreach(['良好', '目立った傷や汚れなし', 'やや傷や汚れあり', '状態が悪い'] as $value)
-                    <span class="custom-option {{ old('status') === $value ? 'selected' : '' }}"
-                        data-value="{{ $value }}">{{ $value }}</span>
+                    <li data-value="{{ $value }}">✔ {{ $value }}</li>
                     @endforeach
-                </div>
+                </ul>
+
                 <input type="hidden" name="status" id="status" value="{{ old('status') }}">
             </div>
             @error('status')
@@ -135,21 +134,26 @@
 @section('js')
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        const trigger = document.querySelector('.custom-select-trigger');
-        const options = document.querySelector('.custom-options');
-        const optionElements = document.querySelectorAll('.custom-option');
-        const hiddenInput = document.getElementById('status');
+        const selectWrapper = document.getElementById('statusSelect'); // ← 全体のラッパー
+        const trigger = selectWrapper.querySelector('.selected'); // ← 表示部分（クリックで開閉）
+        const options = selectWrapper.querySelector('.select-options'); // ← 選択肢リスト
+        const optionElements = options.querySelectorAll('li'); // ← 各選択肢
+        const hiddenInput = document.getElementById('status'); // ← 選んだ値を送る hidden input
 
-        // 初期選択状態を反映
-        const selectedOption = document.querySelector('.custom-option.selected');
-        if (selectedOption) {
-            trigger.textContent = selectedOption.textContent;
-            hiddenInput.value = selectedOption.dataset.value;
+        // 初期選択状態を反映（old('status')があるとき）
+        const oldValue = hiddenInput.value;
+        if (oldValue) {
+            optionElements.forEach(option => {
+                if (option.dataset.value === oldValue) {
+                    trigger.textContent = '✔ ' + option.dataset.value;
+                    option.classList.add('selected-option');
+                }
+            });
         }
 
-        // トグル表示
+        // プルダウン開閉処理
         trigger.addEventListener('click', (e) => {
-            e.stopPropagation(); // 内部クリックが外部クリック判定されないように
+            e.stopPropagation();
             options.style.display = options.style.display === 'block' ? 'none' : 'block';
         });
 
@@ -157,19 +161,23 @@
         optionElements.forEach(option => {
             option.addEventListener('click', (e) => {
                 e.stopPropagation();
-                trigger.textContent = option.textContent;
+
+                // 表示テキスト変更
+                trigger.textContent = '✔ ' + option.dataset.value;
                 hiddenInput.value = option.dataset.value;
 
-                optionElements.forEach(o => o.classList.remove('selected'));
-                option.classList.add('selected');
+                // 選択状態のスタイル切り替え
+                optionElements.forEach(o => o.classList.remove('selected-option'));
+                option.classList.add('selected-option');
 
+                // 閉じる
                 options.style.display = 'none';
             });
         });
 
         // 外部クリックで閉じる
         document.addEventListener('click', (e) => {
-            if (!e.target.closest('.custom-select-wrapper')) {
+            if (!selectWrapper.contains(e.target)) {
                 options.style.display = 'none';
             }
         });

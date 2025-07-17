@@ -1,15 +1,21 @@
 @extends('layouts.app')
 
+@section('tab-hidden-input')
+<input type="hidden" name="tab" value="mylist">
+@endsection
+
 @section('css')
 <link rel="stylesheet" href="{{ asset('css/mylist.css') }}">
 @endsection
 
 @section('content')
 
+@if (session('error'))
+<div class="alert__danger">{{ session('error') }}</div>
+@endif
+
 @if (session('success'))
-<div class="alert-message success">
-    {{ session('success') }}
-</div>
+<div class="alert-message">{{ session('success') }}</div>
 @endif
 
 <div class="mylist-container">
@@ -26,6 +32,9 @@
     <hr class="tab-underline">
 
     {{-- 商品一覧 --}}
+
+    <p style="color:red">item数: {{ $items->count() }}</p> ← これを追加！
+
     @if ($items->isEmpty())
     <p class="no-items">
         @if (!empty(request('query')))

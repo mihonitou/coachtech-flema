@@ -5,6 +5,8 @@
 @endsection
 
 @section('content')
+@php use Illuminate\Support\Str; @endphp
+
 @if (session('success'))
 <div class="alert__message">{{ session('success') }}</div>
 @endif
@@ -20,7 +22,8 @@
             <div class="profile-image-circle">
                 {{-- プロフィール画像があれば表示、なければデフォルト --}}
                 @if ($user->profile_image)
-                <img src="{{ asset('storage/' . $user->profile_image) }}" alt="プロフィール画像" class="profile-image">
+                <img src="{{ Str::startsWith($user->profile_image, 'http') ? $user->profile_image : asset('storage/' . $user->profile_image) }}"
+                    alt="プロフィール画像" class="profile-image">
                 @else
                 <div class="default-profile-icon"></div>
                 @endif

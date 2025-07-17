@@ -5,6 +5,7 @@
 @endsection
 
 @section('content')
+@php use Illuminate\Support\Str; @endphp
 
 <div class="item-detail-container">
     {{-- 商品画像 --}}
@@ -21,16 +22,21 @@
 
         {{-- いいね & コメント数セクション --}}
         <div class="item-stats">
-            {{-- いいねボタン：ログイン状態に応じてdata属性付与 --}}
-            <button class="like-button"
-                @auth data-item-id="{{ $item->id }}" @endauth>
+            {{-- いいねボタン --}}
+            <button class="like-button" data-item-id="{{ $item->id }}">
                 <i class="{{ $userLiked ? 'fas' : 'far' }} fa-star"></i>
                 <span class="like-count">{{ $likeCount }}</span>
             </button>
 
-            {{-- コメント数：クリックできないただの表示 --}}
+            {{-- コメント数 --}}
             <span class="comment-icon">💬 {{ $commentCount }}</span>
+
+            {{-- ✅ デバッグ表示 --}}
+            <p style="color: red;">
+                [DEBUG] likeCount: {{ $likeCount }}, userLiked: {{ $userLiked ? 'true' : 'false' }}
+            </p>
         </div>
+
 
         {{-- CSRFトークンをJSで使えるようにmetaタグで埋め込み --}}
         <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -56,40 +62,53 @@
             </div>
             <div><strong>商品の状態：</strong>{{ $item->status }}</div>
         </div>
-    </div>
-</div>
 
-{{-- コメント表示 --}}
-<div class="comments-section">
-    <h2 class="section-title">コメント ({{ $item->comments->count() }})</h2>
+        {{-- コメント表示 --}}
+        <div class="comments-section">
+            <h2 class="section-title">コメント ({{ $item->comments->count() }})</h2>
 
-    @foreach($item->comments as $comment)
-    <div class="comment-box">
-        <div class="user-icon">👤</div>
-        <div class="comment-content">
-            <strong>{{ $comment->user->name }}</strong>
-            <p>{{ $comment->comment }}</p>
+            {{-- コメント一覧 --}}
+            @foreach($item->comments as $comment)
+            <div class="comment-box">
+
+                {{-- プロフィール画像またはデフォルトアイコン --}}
+                @if ($comment->user->profile_image)
+                <img src="{{ Str::startsWith($comment->user->profile_image, 'http') ? $comment->user->profile_image : asset('storage/' . $comment->user->profile_image) }}"
+                    alt="プロフィール画像" class="user-icon-img">
+                @else
+                <div class="user-icon-default"></div>
+                @endif
+
+                <div class="comment-content">
+                    <strong>{{ $comment->user->name }}</strong>
+                    <p>{{ $comment->comment }}</p>
+                </div>
+            </div>
+            @endforeach
+
+            {{-- コメントフォーム --}}
+            @if (Auth::check())
+            <form method="POST" action="{{ route('items.comment', $item->id) }}" class="comment-form">
+                @csrf
+                <label class="comment-title" for="comment">商品へのコメント</label>
+                <textarea name="comment" id="comment" rows="4" required>{{ old('comment') }}</textarea>
+
+                @error('comment')
+                <p class="error">{{ $message }}</p>
+                @enderror
+
+                <button type="submit" class="comment-submit-btn">コメントを送信する</button>
+            </form>
+            @else
+            <p class="login-reminder">コメントするにはログインしてください。</p>
+            @endif
         </div>
+
     </div>
-    @endforeach
-
-    {{-- コメントフォーム --}}
-    @if (Auth::check())
-    <form method="POST" action="{{ route('items.comment', $item->id) }}" class="comment-form">
-        @csrf
-        <label for="comment">商品へのコメント</label>
-        <textarea name="comment" id="comment" rows="4" required>{{ old('comment') }}</textarea>
-
-        @error('comment')
-        <p class="error">{{ $message }}</p>
-        @enderror
-
-        <button type="submit" class="comment-submit-btn">コメントを送信する</button>
-    </form>
-    @else
-    <p class="login-reminder">コメントするにはログインしてください。</p>
-    @endif
 </div>
+
+
+
 @endsection
 
 @section('js')
@@ -101,12 +120,8 @@
             button.addEventListener('click', function() {
                 const itemId = this.dataset.itemId;
 
-                console.log('itemId:', itemId); // ★ 追加
-                // 未ログインの場合（data-item-idが存在しない） → 何もしない
-                if (!itemId) {
-                    console.log('ログインしていないため処理をスキップ');
-                    return;
-                }
+                console.log('itemId:', itemId); // ← ログ出力はデバッグに便利なので残しておく
+
 
                 const icon = this.querySelector('i');
                 const likeCountSpan = this.querySelector('.like-count');

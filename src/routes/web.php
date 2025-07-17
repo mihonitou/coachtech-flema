@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 Route::get('/', [ItemController::class, 'index'])->name('home');
 Route::get('/item/{item}', [ItemController::class, 'show'])->name('items.show');
-
+Route::post('/item/{item}/like', [ItemController::class, 'toggleLike'])->name('items.toggle_like');
 
 // ✅ ログインルートをここに追加（Fortifyによるログイン処理を置き換える）
 Route::get('/login', fn() => view('auth.login'))->name('login');
@@ -64,8 +64,8 @@ Route::post('/email/verification-notification', function (Request $request) {
 // ✅ ログイン ＋ メール認証が必要なルート
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    // いいね・コメント・出品
-    Route::post('/item/{item}/like', [ItemController::class, 'toggleLike'])->name('items.toggle_like');
+    // コメント・出品
+
     Route::post('/item/{item}/comment', [ItemController::class, 'addComment'])->name('items.comment');
     Route::get('/sell', [ItemController::class, 'create'])->name('sell.create');
     Route::post('/sell', [ItemController::class, 'store'])->name('sell.store');

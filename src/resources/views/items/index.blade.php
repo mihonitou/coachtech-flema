@@ -6,10 +6,12 @@
 
 @section('content')
 
+@if (session('error'))
+<div class="alert__danger">{{ session('error') }}</div>
+@endif
+
 @if (session('success'))
-<div class="alert-message success">
-    {{ session('success') }}
-</div>
+<div class="alert-message">{{ session('success') }}</div>
 @endif
 
 <div class="index-container">

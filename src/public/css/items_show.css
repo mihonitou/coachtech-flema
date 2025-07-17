@@ -30,7 +30,8 @@
 }
 
 .item-info-box {
-    flex: 1 1 55%;
+    flex: 1 1 50%;
+    width: 100%;  /* ← これを追加することで、中の要素（purchase-btn）も100%に広がれる */
 }
 
 .item-name {
@@ -55,29 +56,25 @@
     margin-bottom: 1rem;
 }
 
-.like-icon {
-    cursor: pointer;
-    color: #888;
-    transition: color 0.3s;
-}
 
-.like-icon.liked {
-    color: #f54c40;
-}
 
-.comment-icon {
-    margin-left: 20px;
-    color: #555;
-}
 
 .purchase-btn {
+    display: block;
+    width: 100%;  /* ★ 追加！ */
+    text-align: center; /* ← これでテキストが中央に */
     background-color: #f54c40;
     color: white;
+    text-decoration: none;
     padding: 0.75rem 1.5rem;
     border: none;
     border-radius: 6px;
     cursor: pointer;
     margin-bottom: 2rem;
+}
+
+.purchase-btn:hover {
+    background-color: #f57c73;
 }
 
 .section-title {
@@ -107,19 +104,48 @@
 .comment-box {
     display: flex;
     align-items: flex-start;
-    margin-bottom: 1rem;
-    gap: 10px;
+    margin-bottom: 16px;
+
 }
 
-.user-icon {
-    font-size: 2rem;
+/* プロフィール画像 */
+.user-icon-img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 12px;
 }
 
+/* デフォルト丸アイコン */
+.user-icon-default {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #eee;
+    margin-right: 12px;
+}
+
+/* コメント全体（名前＋本文） */
 .comment-content {
-    background-color: #f5f5f5;
-    padding: 0.75rem;
-    border-radius: 6px;
-    flex-grow: 1;
+    max-width: 100%;
+}
+
+/* ユーザー名 */
+.comment-content strong {
+    font-size: 14px;
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* コメント本文（←ここを修正） */
+.comment-content p {
+    background-color: #eee;
+    color: #000;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin: 0;
+    line-height: 1.5;
 }
 
 .comment-form {
@@ -128,21 +154,32 @@
     flex-direction: column;
 }
 
+.comment-title {
+    font-weight: bold;
+}
+
 .comment-form textarea {
+    background-color: #fff;
+    border: 1px solid #ccc;
+    color: #000;
+    padding: 10px;
+    border-radius: 6px;
     width: 100%;
-    padding: 0.5rem;
-    font-size: 1rem;
-    margin-bottom: 0.5rem;
 }
 
 .comment-submit-btn {
-    align-self: flex-end;
+    width: 100%;
+    margin-top: 12px;
     background-color: #f54c40;
     color: white;
     padding: 0.5rem 1rem;
     border: none;
     border-radius: 4px;
     cursor: pointer;
+}
+
+.comment-submit-btn:hover {
+    background-color: #f57c73;
 }
 
 .error {
@@ -172,3 +209,36 @@
         width: 100%;
     }
 }
+
+/* いいねボタン全体の見た目を調整（背景・枠なし） */
+.like-button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* 未いいね（☆）＝far = 白抜き赤枠の星 */
+.like-button .fa-star.far {
+    color: #f54c40;
+}
+
+/* いいね済み（★）＝fas = 赤い星 */
+.like-button .fa-star.fas {
+    color: #f54c40;
+}
+
+/* いいね数とコメント数の数字のスタイルを揃える */
+.like-count,
+.comment-icon {
+    font-size: 14px;     /* 好きなサイズに調整可能 */
+    font-weight: bold;   /* 太字で統一 */
+    color: #555;         /* 同じ色に */
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
