@@ -21,7 +21,9 @@
             @if (!in_array(request()->path(), ['login', 'register', 'email/verify']))
             <form method="GET" action="{{ route('home') }}" class="header__search-form">
                 @yield('tab-hidden-input') {{-- ここに各画面で必要な tab を差し込む --}}
-                <input type="text" name="query" placeholder="なにをお探しですか？" value="{{ request('query') }}">
+
+                <input type="text" name="keyword" placeholder="なにをお探しですか？" value="{{ request('keyword') }}">
+
             </form>
 
             <nav class="header__nav">
@@ -31,7 +33,7 @@
                     <button type="submit" class="nav__link nav__logout">ログアウト</button>
                 </form>
                 @else
-                <a href="{{ route('login') }}" class="nav__link">ログイン</a>
+                <a href="/login" class="nav__link">ログイン</a>
                 @endauth
 
                 <a href="{{ route('mypage') }}" class="nav__link">マイページ</a>

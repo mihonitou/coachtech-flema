@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+//use Illuminate\Contracts\Validation\Validator;
+//use Illuminate\Validation\ValidationException;
 
 class ExhibitionRequest extends FormRequest
 {
@@ -51,4 +53,11 @@ class ExhibitionRequest extends FormRequest
             'price.min' => '販売価格は0円以上にしてください。',
         ];
     }
+    //protected function failedValidation(Validator $validator)
+    //{
+        //dd($validator->errors()->all()); // ここでバリデーションエラーの中身を表示
+        //throw (new ValidationException($validator))
+            //->errorBag($this->errorBag)
+            //->redirectTo($this->getRedirectUrl());
+    //}
 }

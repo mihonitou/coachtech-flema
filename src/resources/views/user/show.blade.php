@@ -42,6 +42,7 @@
         @foreach ($purchasedItems as $item)
         <div class="item-card">
             <a href="{{ route('items.show', $item) }}">
+
                 <img src="{{ Str::startsWith($item->image_path, 'http') ? $item->image_path : asset('storage/' . $item->image_path) }}"
                     alt="{{ $item->name }}" class="item-image">
             </a>

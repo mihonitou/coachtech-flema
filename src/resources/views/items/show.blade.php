@@ -23,19 +23,31 @@
         {{-- いいね & コメント数セクション --}}
         <div class="item-stats">
             {{-- いいねボタン --}}
+            @auth
             <button class="like-button" data-item-id="{{ $item->id }}">
-                <i class="{{ $userLiked ? 'fas' : 'far' }} fa-star"></i>
-                <span class="like-count">{{ $likeCount }}</span>
+                @if (isset($userLiked) && $userLiked)
+                <i class="fas fa-star"></i> {{-- いいね済み（塗りつぶし） --}}
+                @else
+                <i class="far fa-star"></i> {{-- 未いいね（枠） --}}
+                @endif
+                <span class="like-count">{{ $likeCount ?? 0 }}</span>
             </button>
+            @else
+            <p class="login-reminder">
+                いいねするには <a href="/login" class="login-link">ログイン</a> してください。
+            </p>
+            @endauth
 
             {{-- コメント数 --}}
-            <span class="comment-icon">💬 {{ $commentCount }}</span>
+            <span class="comment-icon">💬 {{ $commentCount ?? 0 }}</span>
 
             {{-- ✅ デバッグ表示 --}}
             <p style="color: red;">
-                [DEBUG] likeCount: {{ $likeCount }}, userLiked: {{ $userLiked ? 'true' : 'false' }}
+                [DEBUG] likeCount: {{ $likeCount ?? 0 }}, userLiked: {{ isset($userLiked) && $userLiked ? 'true' : 'false' }}
             </p>
         </div>
+
+
 
 
         {{-- CSRFトークンをJSで使えるようにmetaタグで埋め込み --}}
@@ -100,7 +112,9 @@
                 <button type="submit" class="comment-submit-btn">コメントを送信する</button>
             </form>
             @else
-            <p class="login-reminder">コメントするにはログインしてください。</p>
+            <p class="login-reminder">
+                コメントするには<a href="/login" class="login-link">ログイン</a>してください。
+            </p>
             @endif
         </div>
 
@@ -112,17 +126,24 @@
 @endsection
 
 @section('js')
+
+
 <script>
+    // ログイン状態をJavaScriptで使えるようにする
+    const isLoggedIn = "{{ Auth::check() ? 'true' : 'false' }}";
+
     document.addEventListener('DOMContentLoaded', function() {
         const likeButtons = document.querySelectorAll('.like-button');
 
         likeButtons.forEach(button => {
             button.addEventListener('click', function() {
+                if (!isLoggedIn) {
+                    alert('いいねするにはログインが必要です。');
+                    window.location.href = '/login';
+                    return;
+                }
+
                 const itemId = this.dataset.itemId;
-
-                console.log('itemId:', itemId); // ← ログ出力はデバッグに便利なので残しておく
-
-
                 const icon = this.querySelector('i');
                 const likeCountSpan = this.querySelector('.like-count');
 
@@ -141,7 +162,6 @@
                         return response.json();
                     })
                     .then(data => {
-                        // アイコンのクラス切り替え
                         if (data.status === 'added') {
                             icon.classList.remove('far');
                             icon.classList.add('fas');
@@ -150,7 +170,6 @@
                             icon.classList.add('far');
                         }
 
-                        // いいね数の更新
                         if (likeCountSpan) {
                             likeCountSpan.textContent = data.likeCount;
                         }

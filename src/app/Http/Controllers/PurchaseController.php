@@ -21,8 +21,23 @@ class PurchaseController extends Controller
     {
         $user = Auth::user();
 
-        // ✅ 最新のsold状態を取得
+        // ✅ 最新のsold状態を取得（これは残してOK）
         $item = Item::find($item->id);
+
+        // まだこの商品に配送先が登録されていないかチェック
+        $hasShipmentAddress = \App\Models\ShipmentAddress::where('item_id', $item->id)->exists();
+
+        // プロフィール住所があり、まだ未登録なら自動登録
+        if (!$hasShipmentAddress && $user->postal_code && $user->address) {
+            \App\Models\ShipmentAddress::create([
+                'user_id' => $user->id,
+                'item_id' => $item->id,
+                'postal_code' => $user->postal_code,
+                'address' => $user->address,
+                'building' => $user->building,
+                'payment_method' => null,
+            ]);
+        }
 
         // 購入レコードから住所取得（未購入なら null）
         $purchase = Purchase::where('user_id', $user->id)
@@ -30,18 +45,19 @@ class PurchaseController extends Controller
             ->with('shipmentAddress')
             ->first();
 
-        // PHP 7.x 対応の書き方
         $shippingAddress = $purchase ? $purchase->shipmentAddress : null;
 
         return view('purchase.index', compact('item', 'user', 'shippingAddress'));
     }
 
 
+
     // 購入処理
     public function store(PurchaseRequest $request, Item $item)
     {
+        dd('store method hit');
         if ($item->sold) {
-            return redirect()->route('home')->with('error', 'この商品はすでに購入されています。');
+            return redirect()->route('purchase.show', ['item' => $item->id])->with('error', 'この商品はすでに購入されています。');
         }
 
         $user = Auth::user();
@@ -65,14 +81,14 @@ class PurchaseController extends Controller
             ]
         );
 
-        return redirect()->route('home')->with('success', '商品を購入しました。');
+        return redirect()->route('purchase.show', ['item' => $item->id])->with('success', '商品を購入しました。');
     }
 
     public function checkout(PurchaseRequest $request, Item $item)
     {
 
         if ($item->sold) {
-            return redirect()->route('home')->with('error', 'この商品はすでに購入されています。');
+            return redirect()->route('purchase.show', ['item' => $item->id])->with('error', 'この商品はすでに購入されています。');
         }
 
         $user = Auth::user();
@@ -157,17 +173,19 @@ class PurchaseController extends Controller
 
     public function editAddress(Item $item)
     {
-        // ログインユーザーがこの商品に設定していた住所（購入前でもOK）を取得
-        $shippingAddress = ShipmentAddress::where('user_id', Auth::id())
-            ->where('item_id', $item->id)
-            ->first();
+        $purchase = Purchase::firstOrCreate([
+            'item_id' => $item->id,
+            'user_id' => Auth::id()
+        ]);
 
+        $shippingAddress = $purchase->shipmentAddress;
 
         return view('purchase.address', [
             'item' => $item,
             'shippingAddress' => $shippingAddress,
         ]);
     }
+
 
     public function updateAddress(AddressRequest $request, Item $item)
     {
@@ -182,7 +200,11 @@ class PurchaseController extends Controller
         // 住所が既にあるか確認
         if ($purchase->shipmentAddress) {
             // 更新
-            $purchase->shipmentAddress->update($data);
+            $purchase->shipmentAddress->update([
+                'postal_code' => $data['postal_code'],
+                'address' => $data['address'],
+                'building' => $data['building'] ?? null,
+            ]);
         } else {
             // 新規作成
             $purchase->shipmentAddress()->create([
@@ -190,7 +212,7 @@ class PurchaseController extends Controller
                 'item_id' => $item->id, // 👈 これを追加！！
                 'postal_code' => $data['postal_code'],
                 'address' => $data['address'],
-                'building' => $data['building'],
+                'building' => $data['building'] ?? null,
             ]);
         }
 

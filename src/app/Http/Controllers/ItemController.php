@@ -27,46 +27,32 @@ class ItemController extends Controller
         $tab = $request->query('tab');
         Log::info('tabの値: ' . $tab);  // ← tabの中身をログ出力
 
-        $query = $request->query('query');
+        $query = $request->query('keyword');
         Log::info('現在のtabの値: ' . var_export($tab, true));
+
         if ($tab === 'mylist') {
             Log::info('=== indexメソッドに入りました ===');
 
 
             if (Auth::check()) {
-
                 $items = Item::whereHas('likedBy', function ($q) {
                     $q->where('user_id', auth()->id()); // 自分がいいねした商品
                 })
                     ->where('user_id', '<>', auth()->id()) // 自分が出品した商品を除外
                     ->when($query, function ($q) use ($query) {
-                    Log::info('検索キーワード: ' . $query); // ← ログ出力追加！
-                    $q->where('name', 'like', '%' . $query . '%'); // 部分一致検索
+                        Log::info('検索キーワード: ' . $query);
+                        $q->where('name', 'like', '%' . $query . '%'); // 部分一致検索
                     })
                     ->latest()
                     ->get();
 
                 Log::info('マイリストに表示される商品数: ' . $items->count());
-
             } else {
-
-                $likedIds = session()->get('guest_likes', []);
-
-                Log::info('ゲストのいいねID一覧: ' . implode(',', $likedIds));
-
-                $items = Item::whereIn('id', $likedIds)
-                    ->when($query, function ($q) use ($query) {
-                    Log::info('検索キーワード: ' . $query);
-                    $q->where('name', 'like', "%{$query}%");
-                    })
-                    ->latest()
-                    ->get();
+                $items = collect(); // 未認証ユーザーにはマイリストを表示しない
             }
 
-                Log::info('ゲストのマイリスト商品数: ' . $items->count());
 
-
-            return view('items.mylist', compact('items'));
+            return view('items.index', compact('items', 'tab', 'query'));
         }
 
 
@@ -139,28 +125,7 @@ class ItemController extends Controller
             ]);
         }
 
-        // 🔽 ゲストユーザー処理（セッションで管理）
-        $guestLikes = session()->get('guest_likes', []);
 
-        // 商品IDを整数化しておく（型のズレ防止）
-        $itemId = (int) $item->id;
-
-        if (!in_array($itemId, $guestLikes)) {
-            $guestLikes[] = $itemId;
-            session()->put('guest_likes', $guestLikes);
-            $status = 'added';
-        } else {
-            // 削除するときも整数で比較
-            $guestLikes = array_filter($guestLikes, fn($id) => (int)$id !== $itemId);
-            session()->put('guest_likes', array_values($guestLikes));
-            $status = 'removed';
-        }
-
-        // ゲストでも仮の likeCount を返す（セッション内で管理されたIDの数）
-        return response()->json([
-            'status' => $status,
-            'likeCount' => count($guestLikes),
-        ]);
     }
 
 

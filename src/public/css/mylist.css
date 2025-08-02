@@ -43,6 +43,11 @@
     font-size: 16px;
 }
 
+.login-reminder {
+    color: #bf1928;
+    font-weight: bold;
+}
+
 /* 商品グリッド */
 .item-grid {
     display: grid;

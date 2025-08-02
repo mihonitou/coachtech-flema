@@ -8,6 +8,9 @@ use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\Auth\LoginController; // ← 追加
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
+
+use Laravel\Fortify\Http\Controllers\RegisteredUserController;
+
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -22,7 +25,7 @@ use Illuminate\Http\Request;
 
 Route::get('/', [ItemController::class, 'index'])->name('home');
 Route::get('/item/{item}', [ItemController::class, 'show'])->name('items.show');
-Route::post('/item/{item}/like', [ItemController::class, 'toggleLike'])->name('items.toggle_like');
+
 
 // ✅ ログインルートをここに追加（Fortifyによるログイン処理を置き換える）
 Route::get('/login', fn() => view('auth.login'))->name('login');
@@ -64,8 +67,8 @@ Route::post('/email/verification-notification', function (Request $request) {
 // ✅ ログイン ＋ メール認証が必要なルート
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    // コメント・出品
-
+    // いいね・コメント・出品
+    Route::post('/item/{item}/like', [ItemController::class, 'toggleLike'])->name('items.toggle_like');
     Route::post('/item/{item}/comment', [ItemController::class, 'addComment'])->name('items.comment');
     Route::get('/sell', [ItemController::class, 'create'])->name('sell.create');
     Route::post('/sell', [ItemController::class, 'store'])->name('sell.store');
@@ -88,3 +91,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/mypage/profile', [UserController::class, 'edit'])->name('mypage.edit');
     Route::post('/mypage/profile', [UserController::class, 'update'])->name('mypage.update');
 });
+
+if (app()->environment('testing')) {
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware(['web']);
+}

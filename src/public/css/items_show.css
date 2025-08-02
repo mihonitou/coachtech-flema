@@ -56,8 +56,20 @@
     margin-bottom: 1rem;
 }
 
+.login-reminder {
+    color: #bf1928;
+    font-weight: bold;
+}
 
+.login-link {
+    color: #1e90ff;            /* 水色（DodgerBlue） */
+    text-decoration: none;    /* 下線なし */
+    font-weight: bold;
+}
 
+.login-link:hover {
+    text-decoration: underline; /* ホバー時だけ下線 */
+}
 
 .purchase-btn {
     display: block;

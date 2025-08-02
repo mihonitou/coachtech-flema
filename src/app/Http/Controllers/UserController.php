@@ -21,8 +21,13 @@ class UserController extends Controller
         // 出品商品
         $listedItems = $user->items()->latest()->get();
 
-        // 購入商品（中間テーブル purchases を想定）
-        $purchasedItems = $user->purchases()->latest()->get();
+        $purchasedItems = $user->purchases()
+            ->with('item')
+            ->latest()
+            ->get()
+            ->pluck('item')
+            ->unique('id')  // ← ここで item の重複を排除
+            ->values();     // ← インデックスを0から振り直し（Bladeでの表示崩れ防止）
 
         return view('user.show', compact('user', 'tab', 'listedItems', 'purchasedItems'));
     }

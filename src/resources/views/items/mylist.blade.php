@@ -35,7 +35,9 @@
 
     <p style="color:red">item数: {{ $items->count() }}</p> ← これを追加！
 
-    @if ($items->isEmpty())
+    @if (!Auth::check())
+    <p class="no-items login-reminder">ログインすると、マイリストを表示できます。</p>
+    @elseif ($items->isEmpty())
     <p class="no-items">
         @if (!empty(request('query')))
         該当する商品が見つかりませんでした。
